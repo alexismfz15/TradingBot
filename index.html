@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Señales de Trading · Cipher B</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:#131722;color:#d1d4dc;font-family:'Trebuchet MS',sans-serif;display:flex;flex-direction:column}
+
+nav{display:flex;align-items:center;padding:0 1rem;height:44px;border-bottom:1px solid rgba(255,255,255,.06);background:#1e222d;flex-shrink:0}
+.brand{font-size:12px;font-weight:700;color:#00c896;letter-spacing:.12em;text-transform:uppercase}
+.brand span{color:#5d6175;font-weight:400;margin-left:5px;font-size:10px;letter-spacing:.05em}
+
+.toolbar{display:flex;align-items:center;gap:8px;padding:5px 1rem;background:#1e222d;border-bottom:1px solid rgba(255,255,255,.06);flex-wrap:wrap;flex-shrink:0}
+.tlbl{font-size:9px;letter-spacing:.1em;color:#5d6175;text-transform:uppercase}
+select{background:#2a2e39;border:1px solid rgba(255,255,255,.08);color:#d1d4dc;font-family:inherit;font-size:11px;border-radius:3px;cursor:pointer;padding:4px 22px 4px 8px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4'%3E%3Cpath d='M0 0l4 4 4-4z' fill='%235d6175'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center}
+select:focus{outline:none;border-color:#00c896}
+.btng{display:flex;border:1px solid rgba(255,255,255,.08);border-radius:3px;overflow:hidden}
+.btng button{background:#2a2e39;border:none;border-right:1px solid rgba(255,255,255,.08);color:#5d6175;font-family:inherit;font-size:10px;padding:4px 7px;cursor:pointer;transition:all .1s}
+.btng button:last-child{border-right:none}
+.btng button:hover{background:#131722;color:#d1d4dc}
+.btng button.on{background:rgba(0,200,150,.12);color:#00c896}
+.vsep{width:1px;height:20px;background:rgba(255,255,255,.08);flex-shrink:0}
+.togrow{display:flex;align-items:center;gap:6px;font-size:10px;color:#5d6175}
+.tog{position:relative;width:30px;height:16px;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0}
+.tslide{position:absolute;inset:0;background:#2a2e39;border:1px solid rgba(255,255,255,.08);border-radius:16px;cursor:pointer;transition:.18s}
+.tslide::before{content:'';position:absolute;width:10px;height:10px;left:2px;top:2px;background:#5d6175;border-radius:50%;transition:.18s}
+.tog input:checked+.tslide{background:rgba(0,200,150,.15);border-color:#00c896}
+.tog input:checked+.tslide::before{transform:translateX(14px);background:#00c896}
+
+main{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+
+/* TV */
+.tv-wrap{flex:6;min-height:0;position:relative;border-bottom:2px solid #000}
+#tv-iframe{width:100%;height:100%;border:none;display:block}
+
+/* Cipher panel */
+.cpanel{flex:4;min-height:120px;position:relative;background:#000;overflow:hidden}
+.ctopbar{position:absolute;top:0;left:0;right:0;height:22px;display:flex;align-items:center;padding:0 8px;gap:10px;z-index:5;background:rgba(0,0,0,.8);border-bottom:1px solid rgba(255,255,255,.06);pointer-events:none}
+.ctitle{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#5d6175;white-space:nowrap}
+.leg{display:flex;align-items:center;gap:4px;font-size:9px;color:#5d6175;white-space:nowrap}
+.ld{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+#ccanvas{position:absolute;top:22px;left:0;bottom:0;right:0;width:100%;height:calc(100% - 22px)}
+.cload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.9);z-index:10;gap:8px;font-size:11px;color:#5d6175}
+.spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.08);border-top-color:#00c896;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+#ctip{position:absolute;background:rgba(19,23,34,.96);border:1px solid rgba(255,255,255,.1);border-radius:3px;padding:5px 8px;font-size:10px;color:#d1d4dc;pointer-events:none;z-index:20;display:none;white-space:nowrap;line-height:1.6}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">Señales de Trading <span>/ Cipher B</span></div>
+</nav>
+
+<div class="toolbar">
+  <span class="tlbl">Par</span>
+  <select id="sel-pair">
+    <option value="BINANCE:BTCUSDT" data-sym="BTCUSDT">BTC/USDT</option>
+    <option value="BINANCE:ETHUSDT" data-sym="ETHUSDT">ETH/USDT</option>
+    <option value="BINANCE:SOLUSDT" data-sym="SOLUSDT">SOL/USDT</option>
+    <option value="BINANCE:BNBUSDT" data-sym="BNBUSDT">BNB/USDT</option>
+    <option value="BINANCE:XRPUSDT" data-sym="XRPUSDT">XRP/USDT</option>
+    <option value="BINANCE:ADAUSDT" data-sym="ADAUSDT">ADA/USDT</option>
+    <option value="BINANCE:DOGEUSDT" data-sym="DOGEUSDT">DOGE/USDT</option>
+    <option value="BINANCE:AVAXUSDT" data-sym="AVAXUSDT">AVAX/USDT</option>
+    <option value="BINANCE:DOTUSDT" data-sym="DOTUSDT">DOT/USDT</option>
+  </select>
+  <div class="vsep"></div>
+  <span class="tlbl">TF</span>
+  <div class="btng" id="tf-btns">
+    <button data-tv="1"   data-bin="1m"  data-ms="5000">1m</button>
+    <button data-tv="3"   data-bin="3m"  data-ms="8000">3m</button>
+    <button data-tv="5"   data-bin="5m"  data-ms="10000">5m</button>
+    <button data-tv="15"  data-bin="15m" data-ms="15000" class="on">15m</button>
+    <button data-tv="30"  data-bin="30m" data-ms="20000">30m</button>
+    <button data-tv="45"  data-bin="1h"  data-ms="30000">45m</button>
+    <button data-tv="60"  data-bin="1h"  data-ms="30000">1H</button>
+    <button data-tv="120" data-bin="2h"  data-ms="60000">2H</button>
+    <button data-tv="240" data-bin="4h"  data-ms="60000">4H</button>
+    <button data-tv="480" data-bin="8h"  data-ms="120000">8H</button>
+    <button data-tv="720" data-bin="12h" data-ms="120000">12H</button>
+    <button data-tv="D"   data-bin="1d"  data-ms="300000">1D</button>
+    <button data-tv="W"   data-bin="1w"  data-ms="600000">1W</button>
+    <button data-tv="M"   data-bin="1M"  data-ms="600000">1M</button>
+  </div>
+  <div class="vsep"></div>
+  <div class="togrow">
+    <label class="tog"><input type="checkbox" id="tog-sig" checked/><span class="tslide"></span></label>
+    Señalar entradas
+  </div>
+</div>
+
+<main>
+  <div class="tv-wrap">
+    <iframe id="tv-iframe" src="" allowtransparency="true" scrolling="no"></iframe>
+  </div>
+  <div class="cpanel" id="cpanel">
+    <div class="cload" id="cload"><div class="spin"></div><span>Calculando VMC Cipher B…</span></div>
+    <div class="ctopbar">
+      <span class="ctitle">VMC Cipher B Divergences</span>
+      <div class="leg"><div class="ld" style="background:#4994ec"></div>WT1</div>
+      <div class="leg"><div class="ld" style="background:#1f1559;border:1px solid #3a2a99"></div>WT2</div>
+      <div class="leg"><div class="ld" style="background:rgba(255,255,255,.4)"></div>VWAP</div>
+      <div class="leg"><div class="ld" style="background:#3ee145"></div>MFI+</div>
+      <div class="leg"><div class="ld" style="background:#ff3d2e"></div>MFI-</div>
+      <div class="leg"><div class="ld" style="background:#c33ee1"></div>RSI</div>
+      <div class="leg"><div class="ld" style="background:#21baf3"></div>StochK</div>
+      <div class="leg"><div class="ld" style="background:#673ab7"></div>StochD</div>
+      <div class="leg"><div class="ld" style="background:#00e676"></div>BUY</div>
+      <div class="leg"><div class="ld" style="background:#ff5252"></div>SELL</div>
+      <div class="leg"><div class="ld" style="background:#e2a400"></div>GOLD</div>
+    </div>
+    <canvas id="ccanvas"></canvas>
+    <div id="ctip"></div>
+  </div>
+</main>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let tvSym    = 'BINANCE:BTCUSDT';
+let binSym   = 'BTCUSDT';
+let tvTf     = '15';
+let binTf    = '15m';
+let updateMs = 15000;
+let showSigs = true;
+let candles  = [];
+let cData    = null;
+let liveTimer= null;
+// Store last rendered state for resize
+let lastRender = null;
+
+// ═══════════════════════════════════════════
+// MATH — exact Pine Script equivalents
+// ═══════════════════════════════════════════
+const NaN_ = v => v == null || (typeof v === 'number' && isNaN(v));
+
+function ema(src, len) {
+  const k = 2 / (len + 1);
+  const out = new Array(src.length).fill(NaN);
+  let v = NaN;
+  for (let i = 0; i < src.length; i++) {
+    if (NaN_(src[i])) continue;
+    v = isNaN(v) ? src[i] : src[i] * k + v * (1 - k);
+    out[i] = v;
+  }
+  return out;
+}
+
+function sma(src, len) {
+  const out = new Array(src.length).fill(NaN);
+  for (let i = len - 1; i < src.length; i++) {
+    let s = 0, c = 0;
+    for (let j = 0; j < len; j++) {
+      if (!NaN_(src[i - j])) { s += src[i - j]; c++; }
+    }
+    if (c === len) out[i] = s / len;
+  }
+  return out;
+}
+
+// Pine rsi() — Wilder smoothing
+function calcRSI(src, len) {
+  const out = new Array(src.length).fill(NaN);
+  let ag = NaN, al = NaN;
+  for (let i = 1; i < src.length; i++) {
+    if (NaN_(src[i]) || NaN_(src[i - 1])) continue;
+    const d = src[i] - src[i - 1];
+    const g = d > 0 ? d : 0, l = d < 0 ? -d : 0;
+    if (isNaN(ag)) {
+      if (i < len) continue;
+      let sg = 0, sl = 0;
+      for (let j = i - len + 1; j <= i; j++) {
+        const dd = src[j] - src[j - 1];
+        if (dd > 0) sg += dd; else sl += -dd;
+      }
+      ag = sg / len; al = sl / len;
+    } else {
+      ag = (ag * (len - 1) + g) / len;
+      al = (al * (len - 1) + l) / len;
+    }
+    out[i] = 100 - 100 / (1 + ag / (al || 1e-10));
+  }
+  return out;
+}
+
+// Pine stoch(src, src, src, len) — stochastic of RSI
+function calcStoch(src, len) {
+  const out = new Array(src.length).fill(NaN);
+  for (let i = len - 1; i < src.length; i++) {
+    let lo = Infinity, hi = -Infinity;
+    for (let j = 0; j < len; j++) {
+      if (!NaN_(src[i - j])) { lo = Math.min(lo, src[i - j]); hi = Math.max(hi, src[i - j]); }
+    }
+    out[i] = hi === lo ? 0 : (src[i] - lo) / (hi - lo) * 100;
+  }
+  return out;
+}
+
+// ═══════════════════════════════════════════
+// DIVERGENCES — exact Pine f_findDivs port
+// Pine fractal: at bar i, fractal peak is at i-2:
+//   top: src[i-4]<src[i-2] && src[i-3]<src[i-2] && src[i-2]>src[i-1] && src[i-2]>src[i]
+//   bot: src[i-4]>src[i-2] && src[i-3]>src[i-2] && src[i-2]<src[i-1] && src[i-2]<src[i]
+// valuewhen(fractalTop, src[2], 0)[2]:
+//   at bar i = value of src[2] at the most recent fractalTop as of bar i-2
+//   = wt2 value of the PREVIOUS fractal top
+// bearSignal: high[i-2] > prevHigh AND wt2[i-2] < prevWt2
+// bullSignal: low[i-2]  < prevLow  AND wt2[i-2] > prevWt2
+// ═══════════════════════════════════════════
+function findDivs(wt2, highs, lows, topLimit, botLimit, useLimits) {
+  const n = wt2.length;
+  const bearDiv = new Array(n).fill(false);
+  const bullDiv = new Array(n).fill(false);
+  // fracTop/Bot: index = detection bar i, peak = i-2
+  const fracTops = []; // {detAt:i, peakAt:i-2, wt:wt2[i-2], ph:high[i-2]}
+  const fracBots = []; // {detAt:i, trAt:i-2,   wt:wt2[i-2], pl:low[i-2]}
+
+  for (let i = 4; i < n; i++) {
+    const v = wt2;
+    if (NaN_(v[i])||NaN_(v[i-1])||NaN_(v[i-2])||NaN_(v[i-3])||NaN_(v[i-4])) continue;
+
+    // Top fractal at i-2, confirmed at i
+    const isTop = v[i-4] < v[i-2] && v[i-3] < v[i-2] && v[i-2] > v[i-1] && v[i-2] > v[i];
+    // Bot fractal at i-2, confirmed at i
+    const isBot = v[i-4] > v[i-2] && v[i-3] > v[i-2] && v[i-2] < v[i-1] && v[i-2] < v[i];
+
+    if (isTop && (!useLimits || v[i-2] >= topLimit)) {
+      if (fracTops.length > 0) {
+        const prev = fracTops[fracTops.length - 1];
+        // bearSignal: price higher high + oscillator lower high
+        if (highs[i-2] > prev.ph && v[i-2] < prev.wt) bearDiv[i] = true;
+      }
+      fracTops.push({ detAt: i, peakAt: i-2, wt: v[i-2], ph: highs[i-2] });
+    }
+
+    if (isBot && (!useLimits || v[i-2] <= botLimit)) {
+      if (fracBots.length > 0) {
+        const prev = fracBots[fracBots.length - 1];
+        // bullSignal: price lower low + oscillator higher low
+        if (lows[i-2] < prev.pl && v[i-2] > prev.wt) bullDiv[i] = true;
+      }
+      fracBots.push({ detAt: i, trAt: i-2, wt: v[i-2], pl: lows[i-2] });
+    }
+  }
+
+  return { bearDiv, bullDiv, fracTops, fracBots };
+}
+
+// ═══════════════════════════════════════════
+// MAIN CIPHER B CALCULATION
+// ═══════════════════════════════════════════
+function calcCipherB(c) {
+  const n = c.length;
+  const close = c.map(x => x.close);
+  const open  = c.map(x => x.open);
+  const high  = c.map(x => x.high);
+  const low   = c.map(x => x.low);
+  const hlc3  = c.map(x => (x.high + x.low + x.close) / 3);
+
+  // ── WaveTrend (ch=9, avg=12, ma=3)
+  const esa    = ema(hlc3, 9);
+  const de     = ema(hlc3.map((v, i) => NaN_(esa[i]) ? NaN : Math.abs(v - esa[i])), 9);
+  const ci     = hlc3.map((v, i) => (NaN_(esa[i])||NaN_(de[i])||de[i]===0) ? NaN : (v-esa[i])/(0.015*de[i]));
+  const wt1    = ema(ci, 12);
+  const wt2    = sma(wt1, 3);
+  const wtVwap = wt1.map((v, i) => (NaN_(v)||NaN_(wt2[i])) ? NaN : v - wt2[i]);
+
+  // ── RSI (close, 14)
+  const rsi = calcRSI(close, 14);
+
+  // ── MFI+RSI: sma(((close-open)/(high-low))*150, 60) - 2.5
+  const mfiRaw = c.map(x => {
+    const hl = x.high - x.low;
+    return hl === 0 ? 0 : ((x.close - x.open) / hl) * 150;
+  });
+  const mfi = sma(mfiRaw, 60).map(v => NaN_(v) ? NaN : v - 2.5);
+
+  // ── Stochastic RSI (log=true, stochLen=14, rsiLen=14, K=3, D=3)
+  const rsiStochSrc = calcRSI(close.map(v => Math.log(v)), 14);
+  const stRaw = calcStoch(rsiStochSrc, 14);
+  const stochK = sma(stRaw, 3);
+  const stochD = sma(stochK, 3);
+
+  // ── WT Divergences (main: OB=45 OS=-65; add: OB=15 OS=-40)
+  const dvMain = findDivs(wt2, high, low,  45, -65, true);
+  const dvAdd  = findDivs(wt2, high, low,  15, -40, true);
+
+  // ── Signal detection
+  // 1) small circles: every WT cross, at wt2 value
+  // 2) BUY    (large green):  cross up + wt2 <= -53  → plotted at fixed y = -107
+  // 3) SELL   (large red):    cross dn + wt2 >= 53   → plotted at fixed y = 105
+  // 4) DIVBUY (medium green): wtBullDiv              → fixed y = -106
+  // 5) DIVSELL(medium red):   wtBearDiv              → fixed y = 106
+  // 6) GOLD   (large orange): wtGoldBuy              → fixed y = -106
+
+  const xdots  = []; // small cross circles
+  const buys   = []; // large green
+  const sells  = []; // large red
+  const dbuy   = []; // div buy
+  const dsell  = []; // div sell
+  const golds  = []; // gold buy
+
+  for (let i = 1; i < n; i++) {
+    if (NaN_(wt1[i])||NaN_(wt2[i])||NaN_(wt1[i-1])||NaN_(wt2[i-1])) continue;
+    const prev = wt1[i-1] - wt2[i-1], curr = wt1[i] - wt2[i];
+    const cross = (prev < 0 && curr >= 0) || (prev > 0 && curr <= 0);
+    if (!cross) continue;
+    const up = curr >= 0;
+    // small circle at wt2 value
+    xdots.push({ i, y: wt2[i], up });
+    if (up  && wt2[i] <= -53) buys.push({ i, time: c[i].time, price: close[i] });
+    if (!up && wt2[i] >=  53) sells.push({ i, time: c[i].time, price: close[i] });
+  }
+
+  // Div signals fired at fractal detection bar
+  for (let i = 4; i < n; i++) {
+    const bull = dvMain.bullDiv[i] || dvAdd.bullDiv[i];
+    const bear = dvMain.bearDiv[i] || dvAdd.bearDiv[i];
+    if (bull) dbuy.push({ i, time: c[i].time, price: close[i] });
+    if (bear) dsell.push({ i, time: c[i].time, price: close[i] });
+  }
+
+  // Gold buy (wtGoldBuy in Pine): wtBullDiv + wtLow_prev<=osLevel3 + wt2>osLevel3 + wtLow_prev-wt2<=-5 + lastRsi<30
+  // osLevel3 = -75
+  for (let k = 1; k < dvMain.fracBots.length; k++) {
+    const cur  = dvMain.fracBots[k];
+    const prev = dvMain.fracBots[k - 1];
+    // wtBullDiv must be true at cur.detAt
+    if (!dvMain.bullDiv[cur.detAt]) continue;
+    const wtLow_prev = prev.wt;
+    const curWt      = cur.wt;
+    const lastRsi    = rsi[prev.trAt]; // RSI at previous fractal trough
+    if (wtLow_prev <= -75 && curWt > -75 && (wtLow_prev - curWt) <= -5 && !NaN_(lastRsi) && lastRsi < 30) {
+      golds.push({ i: cur.detAt, time: c[cur.detAt].time, price: close[cur.detAt] });
+    }
+  }
+
+  return { wt1, wt2, wtVwap, rsi, mfi, stochK, stochD,
+           xdots, buys, sells, dbuy, dsell, golds,
+           dvMain, dvAdd, n };
+}
+
+// ═══════════════════════════════════════════
+// CANVAS RENDERER
+// ═══════════════════════════════════════════
+function render() {
+  const canvas = document.getElementById('ccanvas');
+  const panel  = document.getElementById('cpanel');
+  if (!canvas || !cData || !candles.length) return;
+
+  const dpr = window.devicePixelRatio || 1;
+  const W   = panel.clientWidth;
+  const H   = panel.clientHeight - 22; // minus topbar
+  if (W <= 0 || H <= 0) return;
+
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const { wt1, wt2, wtVwap, rsi, mfi, stochK, stochD,
+          xdots, buys, sells, dbuy, dsell, golds,
+          dvMain, dvAdd } = cData;
+  const n = candles.length;
+
+  // ── Bar layout
+  const BAR = Math.max(1, Math.min(6, Math.floor(W / 150)));
+  const MAX = Math.floor((W - 42) / (BAR + 1));
+  const S   = Math.max(0, n - MAX); // start index
+  const V   = n - S;                // visible count
+
+  // ── Dynamic Y scale — compute range from all series in visible window
+  const FIXED_SIGNAL_Y_TOP =  107; // Pine sell/div signals at +105/106
+  const FIXED_SIGNAL_Y_BOT = -107; // Pine buy signals at -107/-106
+  let yMn = FIXED_SIGNAL_Y_BOT, yMx = FIXED_SIGNAL_Y_TOP;
+  const allSeries = [wt1, wt2, wtVwap, mfi, rsi, stochK, stochD];
+  allSeries.forEach(arr => {
+    if (!arr) return;
+    for (let i = S; i < n; i++) {
+      if (!NaN_(arr[i])) { yMn = Math.min(yMn, arr[i]); yMx = Math.max(yMx, arr[i]); }
+    }
+  });
+  const pad = (yMx - yMn) * 0.08;
+  yMn -= pad; yMx += pad;
+
+  const PL = 36, PR = 4, PT = 6, PB = 18;
+  const cW = W - PL - PR, cH = H - PT - PB;
+  const yS = v => PT + cH - (v - yMn) / (yMx - yMn) * cH;
+  const xOf = i => PL + (i - S) / Math.max(V - 1, 1) * cW;
+
+  // Store for crosshair
+  lastRender = { S, V, W, H, PL, PR, PT, PB, cW, cH, yMn, yMx, yS, xOf };
+
+  // ── Background
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, W, H);
+
+  // ── OB/OS grid lines (±60, ±53, 0)
+  const gridLevels = [
+    { v: 60,  c: 'rgba(255,255,255,0.15)', lbl: '60',   dash: [4,4] },
+    { v: 53,  c: 'rgba(255,255,255,0.08)', lbl: '53',   dash: [] },
+    { v: 0,   c: 'rgba(255,255,255,0.3)',  lbl: '0',    dash: [] },
+    { v: -53, c: 'rgba(255,255,255,0.08)', lbl: '-53',  dash: [] },
+    { v: -60, c: 'rgba(255,255,255,0.15)', lbl: '-60',  dash: [4,4] },
+  ];
+  gridLevels.forEach(({ v, c, lbl, dash }) => {
+    const y = yS(v);
+    if (y < 0 || y > H) return;
+    ctx.save();
+    ctx.strokeStyle = c; ctx.lineWidth = 1;
+    if (dash.length) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(PL, y); ctx.lineTo(W - PR, y); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.font = '9px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(lbl, PL - 3, y + 3);
+  });
+
+  // clip to chart area
+  ctx.save();
+  ctx.beginPath(); ctx.rect(PL, 0, cW + 1, H); ctx.clip();
+
+  // ── Helper: path a series
+  function pathSeries(arr) {
+    let first = true;
+    for (let i = S; i < n; i++) {
+      if (NaN_(arr[i])) { first = true; continue; }
+      const x = xOf(i), y = yS(arr[i]);
+      if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y);
+    }
+  }
+
+  const y0 = yS(0);
+
+  // ── 1. MFI area (style=area, color 50% opacity) — drawn first (background)
+  for (let i = S; i < n; i++) {
+    if (NaN_(mfi[i])) continue;
+    const x  = xOf(i);
+    const y1 = yS(mfi[i]);
+    const isPos = mfi[i] >= 0;
+    ctx.fillStyle = isPos ? 'rgba(62,225,69,0.5)' : 'rgba(255,61,46,0.5)';
+    ctx.fillRect(x - BAR/2, Math.min(y1, y0), BAR, Math.abs(y1 - y0) || 1);
+  }
+
+  // MFI bar at y=-95 to y=-99 (Pine: thin colored strip at bottom)
+  {
+    const yTop = yS(-95), yBot = yS(-99);
+    for (let i = S; i < n; i++) {
+      if (NaN_(mfi[i])) continue;
+      const x = xOf(i);
+      ctx.fillStyle = mfi[i] >= 0 ? 'rgba(62,225,69,0.6)' : 'rgba(255,61,46,0.6)';
+      ctx.fillRect(x - BAR/2, Math.min(yTop,yBot), BAR, Math.abs(yTop - yBot) || 2);
+    }
+  }
+
+  // ── 2. WT2 area — color.new(#1f1559, 25%)
+  ctx.beginPath();
+  pathSeries(wt2);
+  const endX2 = xOf(n - 1);
+  ctx.lineTo(endX2, y0); ctx.lineTo(xOf(S), y0); ctx.closePath();
+  ctx.fillStyle = 'rgba(31,21,89,0.75)';
+  ctx.fill();
+
+  // ── 3. WT1 area — color.new(#4994ec, 30%)
+  ctx.beginPath();
+  pathSeries(wt1);
+  ctx.lineTo(xOf(n - 1), y0); ctx.lineTo(xOf(S), y0); ctx.closePath();
+  ctx.fillStyle = 'rgba(73,148,236,0.7)';
+  ctx.fill();
+  // WT1 line on top
+  ctx.beginPath(); pathSeries(wt1);
+  ctx.strokeStyle = 'rgba(73,148,236,0.85)'; ctx.lineWidth = 1; ctx.stroke();
+
+  // ── 4. VWAP area — color.new(#ffffff, 50%), style=area, linewidth=2
+  ctx.beginPath();
+  pathSeries(wtVwap);
+  ctx.lineTo(xOf(n - 1), y0); ctx.lineTo(xOf(S), y0); ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fill();
+  ctx.beginPath(); pathSeries(wtVwap);
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2; ctx.stroke();
+
+  // ── 5. Stochastic RSI fill between K and D
+  // fill color: stochK>=stochD → color.new(#21baf3,95) else color.new(#673ab7,90)
+  {
+    // Draw as segments between K and D, colored per K>=D
+    for (let i = S + 1; i < n; i++) {
+      if (NaN_(stochK[i])||NaN_(stochD[i])||NaN_(stochK[i-1])||NaN_(stochD[i-1])) continue;
+      const x0p = xOf(i-1), x1p = xOf(i);
+      const yk0 = yS(stochK[i-1]), yk1 = yS(stochK[i]);
+      const yd0 = yS(stochD[i-1]), yd1 = yS(stochD[i]);
+      ctx.beginPath();
+      ctx.moveTo(x0p, yk0); ctx.lineTo(x1p, yk1);
+      ctx.lineTo(x1p, yd1); ctx.lineTo(x0p, yd0);
+      ctx.closePath();
+      const avg = ((stochK[i]+stochK[i-1]) - (stochD[i]+stochD[i-1])) / 2;
+      ctx.fillStyle = avg >= 0 ? 'rgba(33,186,243,0.12)' : 'rgba(103,58,183,0.12)';
+      ctx.fill();
+    }
+  }
+
+  // ── 6. Stoch D — color.new(#673ab7, 90), linewidth=1
+  ctx.beginPath(); pathSeries(stochD);
+  ctx.strokeStyle = 'rgba(103,58,183,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+
+  // ── 7. Stoch K — color.new(#21baf3, 70), linewidth=2
+  ctx.beginPath(); pathSeries(stochK);
+  ctx.strokeStyle = 'rgba(33,186,243,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+
+  // ── 8. RSI — colored by value: <=30 green, >=60 red, else purple, linewidth=2
+  {
+    for (let i = S + 1; i < n; i++) {
+      if (NaN_(rsi[i])||NaN_(rsi[i-1])) continue;
+      const rv = (rsi[i] + rsi[i-1]) / 2;
+      ctx.beginPath();
+      ctx.moveTo(xOf(i-1), yS(rsi[i-1]));
+      ctx.lineTo(xOf(i), yS(rsi[i]));
+      ctx.strokeStyle = rv <= 30 ? '#3ee145' : rv >= 60 ? '#e13e3e' : '#c33ee1';
+      ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+
+  // ── 9. WT Divergence lines
+  // Bear div: red line between consecutive fractal tops
+  function drawDivLines(fracArr, divArr, color) {
+    for (let k = 1; k < fracArr.length; k++) {
+      const cur = fracArr[k], prv = fracArr[k-1];
+      if (!divArr[cur.detAt]) continue;
+      const xCur = cur.peakAt !== undefined ? xOf(cur.peakAt) : xOf(cur.trAt);
+      const xPrv = prv.peakAt !== undefined ? xOf(prv.peakAt) : xOf(prv.trAt);
+      const yCur = yS(cur.wt), yPrv = yS(prv.wt);
+      if (cur.peakAt < S && prv.peakAt < S) continue;
+      ctx.save();
+      ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(xPrv, yPrv); ctx.lineTo(xCur, yCur); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  drawDivLines(dvMain.fracTops, dvMain.bearDiv, 'rgba(230,0,0,0.85)');
+  drawDivLines(dvMain.fracBots, dvMain.bullDiv, 'rgba(0,230,118,0.85)');
+  drawDivLines(dvAdd.fracTops,  dvAdd.bearDiv,  'rgba(230,0,0,0.5)');
+  drawDivLines(dvAdd.fracBots,  dvAdd.bullDiv,  'rgba(0,230,118,0.5)');
+
+  // ── 10. Small WT cross circles — at wt2 value, linewidth=3, transp=15
+  // Pine: plot(wtCross ? wt2 : na, style=circles, linewidth=3)
+  if (showSigs) {
+    xdots.forEach(d => {
+      if (d.i < S) return;
+      ctx.beginPath();
+      ctx.arc(xOf(d.i), yS(d.y), 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = d.up ? 'rgba(0,230,118,0.85)' : 'rgba(255,82,82,0.85)';
+      ctx.fill();
+    });
+  }
+
+  // ── 11. Big signal circles (fixed y positions from Pine's plotchar)
+  if (showSigs) {
+    // BUY at y=-107 (green, small, 50% transp)
+    buys.forEach(d => {
+      if (d.i < S) return;
+      drawCircle(ctx, xOf(d.i), yS(-107), 5, '#3fff00', 0.5);
+    });
+    // SELL at y=105 (red, small, 50% transp)
+    sells.forEach(d => {
+      if (d.i < S) return;
+      drawCircle(ctx, xOf(d.i), yS(105), 5, '#ff0000', 0.5);
+    });
+    // DIV BUY at y=-106 (green, medium, 85% transp)
+    dbuy.forEach(d => {
+      if (d.i < S) return;
+      drawCircle(ctx, xOf(d.i), yS(-106), 5, '#3fff00', 0.85);
+    });
+    // DIV SELL at y=106 (red, medium, 85% transp)
+    dsell.forEach(d => {
+      if (d.i < S) return;
+      drawCircle(ctx, xOf(d.i), yS(106), 5, '#ff0000', 0.85);
+    });
+    // GOLD at y=-106 (orange, normal, 85% transp)
+    golds.forEach(d => {
+      if (d.i < S) return;
+      drawCircle(ctx, xOf(d.i), yS(-106), 7, '#e2a400', 0.85);
+    });
+  }
+
+  ctx.restore(); // end clip
+
+  // ── Time labels
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+  const step = Math.max(1, Math.floor(V / 8));
+  for (let i = S; i < n; i += step) {
+    const d = new Date(candles[i].time * 1000);
+    const lbl = (binTf.includes('d')||binTf.includes('w')||binTf==='1M')
+      ? d.toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit'})
+      : d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+    ctx.fillText(lbl, xOf(i), H - 3);
+  }
+
+  document.getElementById('cload').style.display = 'none';
+}
+
+function drawCircle(ctx, x, y, r, color, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2);
+  ctx.fillStyle = color.replace('#','');
+  // Glow ring
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.globalAlpha = alpha * 0.3;
+  ctx.stroke();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill();
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════
+// TRADINGVIEW IFRAME
+// ═══════════════════════════════════════════
+function loadTV() {
+  const p = new URLSearchParams({
+    symbol: tvSym, interval: tvTf,
+    timezone: 'America/Mexico_City', theme: 'dark', style: '1',
+    locale: 'es', toolbar_bg: '#1e222d', enable_publishing: '0',
+    hide_top_toolbar: '0', hide_legend: '0', save_image: '0', autosize: '1'
+  });
+  document.getElementById('tv-iframe').src =
+    'https://www.tradingview.com/widgetembed/?' + p;
+}
+
+// ═══════════════════════════════════════════
+// DATA FETCH
+// ═══════════════════════════════════════════
+async function fetchAll() {
+  document.getElementById('cload').style.display = 'flex';
+  document.getElementById('cload').innerHTML = '<div class="spin"></div><span>Calculando VMC Cipher B…</span>';
+  try {
+    const r = await fetch(
+      `https://api.binance.com/api/v3/klines?symbol=${binSym}&interval=${binTf}&limit=500`
+    );
+    if (!r.ok) throw new Error();
+    candles = (await r.json()).map(k => ({
+      time:  k[0]/1000, open:  parseFloat(k[1]),
+      high:  parseFloat(k[2]), low:   parseFloat(k[3]),
+      close: parseFloat(k[4])
+    }));
+    cData = calcCipherB(candles);
+    render();
+  } catch(e) {
+    document.getElementById('cload').innerHTML =
+      '<span style="color:#f23645">Error al cargar datos de Binance.</span>';
+  }
+}
+
+// Live update: fetch only last 2 candles, merge, recalc
+async function liveUpdate() {
+  if (!candles.length) return;
+  try {
+    const r = await fetch(
+      `https://api.binance.com/api/v3/klines?symbol=${binSym}&interval=${binTf}&limit=3`
+    );
+    if (!r.ok) return;
+    const raw = await r.json();
+    let changed = false;
+    raw.forEach(k => {
+      const t = k[0]/1000;
+      const updated = {
+        time: t, open: parseFloat(k[1]), high: parseFloat(k[2]),
+        low: parseFloat(k[3]), close: parseFloat(k[4])
+      };
+      const last = candles[candles.length - 1];
+      if (last.time === t) { candles[candles.length - 1] = updated; changed = true; }
+      else if (t > last.time) { candles.push(updated); changed = true; }
+    });
+    if (changed) { cData = calcCipherB(candles); render(); }
+  } catch(e) {}
+}
+
+function resetTimer() {
+  clearInterval(liveTimer);
+  liveTimer = setInterval(liveUpdate, updateMs);
+}
+
+// ═══════════════════════════════════════════
+// CROSSHAIR TOOLTIP
+// ═══════════════════════════════════════════
+document.getElementById('ccanvas').addEventListener('mousemove', e => {
+  if (!lastRender || !cData) return;
+  const { S, V, cW, PL } = lastRender;
+  const wrap = document.getElementById('cpanel');
+  const rect = document.getElementById('ccanvas').getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const rawI = S + Math.round((mx - PL) / cW * (V - 1));
+  const idx = Math.max(S, Math.min(candles.length - 1, rawI));
+
+  const { wt1, wt2, rsi, stochK, mfi } = cData;
+  const fmtN = v => (isNaN(v)||v==null) ? '—' : v.toFixed(2);
+
+  const tip = document.getElementById('ctip');
+  tip.style.display = 'block';
+  const wr = wrap.getBoundingClientRect();
+  const tx = Math.min(e.clientX - wr.left + 12, wr.width - 160);
+  const ty = Math.max(e.clientY - wr.top - 10, 26);
+  tip.style.left = tx + 'px'; tip.style.top = ty + 'px';
+
+  const d = new Date(candles[idx].time * 1000);
+  const ts = d.toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'2-digit'})
+           + ' ' + d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+
+  tip.innerHTML =
+    `<span style="color:#5d6175">${ts}</span><br>` +
+    `WT1 <b style="color:#4994ec">${fmtN(wt1[idx])}</b>  ` +
+    `WT2 <b style="color:#8060e0">${fmtN(wt2[idx])}</b><br>` +
+    `RSI <b style="color:#c33ee1">${fmtN(rsi[idx])}</b>  ` +
+    `StochK <b style="color:#21baf3">${fmtN(stochK[idx])}</b>  ` +
+    `MFI <b style="color:#3ee145">${fmtN(mfi[idx])}</b>`;
+});
+
+document.getElementById('ccanvas').addEventListener('mouseleave', () => {
+  document.getElementById('ctip').style.display = 'none';
+});
+
+// ═══════════════════════════════════════════
+// EVENTS
+// ═══════════════════════════════════════════
+document.getElementById('tf-btns').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  document.querySelectorAll('#tf-btns button').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  tvTf     = btn.dataset.tv;
+  binTf    = btn.dataset.bin;
+  updateMs = parseInt(btn.dataset.ms);
+  loadTV();
+  fetchAll();
+  resetTimer();
+});
+
+document.getElementById('sel-pair').addEventListener('change', e => {
+  const opt = e.target.selectedOptions[0];
+  tvSym  = opt.value;
+  binSym = opt.dataset.sym;
+  loadTV();
+  fetchAll();
+  resetTimer();
+});
+
+document.getElementById('tog-sig').addEventListener('change', e => {
+  showSigs = e.target.checked;
+  if (cData) render();
+});
+
+// Resize
+const ro = new ResizeObserver(() => { if (cData) render(); });
+ro.observe(document.getElementById('cpanel'));
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+loadTV();
+fetchAll();
+resetTimer();
+</script>
+</body>
+</html>
